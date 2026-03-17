@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Monitor Dashboard</title>
+    
+    <!-- Nuova Favicon richiesta -->
+    <link rel="icon" href="https://logo-icons.com/cdn/shop/files/370-logo-1712247273.814color-6A994E.svg?v=1712759881&width=416" type="image/svg+xml">
+
+    <!-- Tailwind CSS per lo styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons per la freccia indietro -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js per il grafico dinamico -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================
+           RESET & VARIABILI GLOBALI (Palette Eco-Tech)
+           ========================================== */
+        :root {
+            --bg-color: #f7fbf9;
+            --text-color: #1a2b22;
+            --text-muted: #4a6355;
+            --border-color: #d1e3d8;
+            --header-bg: rgba(247, 251, 249, 0.85);
+            --accent-color: #10b981;
+            --accent-hover: #059669;
+            --card-bg: #ffffff;
+            --shadow-color: rgba(16, 185, 129, 0.08);
+            --header-height: 80px;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0b110e;
+            --text-color: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #1e2f25;
+            --header-bg: rgba(11, 17, 14, 0.85);
+            --accent-color: #34d399;
+            --accent-hover: #10b981;
+            --card-bg: #131e18;
+            --shadow-color: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* Classi di utilità per il testo e aderenza al tema */
+        .text-main { color: var(--text-color); transition: color 0.4s ease; }
+        .text-muted { color: var(--text-muted); transition: color 0.4s ease; }
+        
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px var(--shadow-color);
+            border-radius: 1rem;
+            transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        /* Nuovi stili Header Glassmorphism */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: var(--header-height);
+            background-color: var(--header-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            padding: 0 5%;
+            transition: all 0.3s ease;
+        }
+
+        .theme-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            color: var(--text-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px var(--shadow-color);
+        }
+        
+        .theme-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-color);
+        }
+
+        /* Stile base per i bottoni dei filtri aggiornato al tema */
+        .filter-btn {
+            transition: all 0.2s ease-in-out;
+            border: 1px solid var(--border-color);
+            background-color: var(--card-bg);
+            color: var(--text-muted);
+        }
+        
+        .filter-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--text-color);
+        }
+
+        /* Stile per i bottoni attivi in base alla categoria */
+        .filter-btn.active-output {
+            background-color: #2563eb;
+            color: white;
+            border-color: #2563eb;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        .filter-btn.active-tempo {
+            background-color: #10b981;
+            color: white;
+            border-color: #10b981;
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);
+        }
+
+        .filter-btn.active-tipo {
+            background-color: #8b5cf6;
+            color: white;
+            border-color: #8b5cf6;
+            box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
+        }
+
+        main {
+            padding-top: calc(var(--header-height) + 30px);
+            padding-bottom: 2rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header con navigazione -->
+    <header>
+        <div class="max-w-7xl mx-auto w-full flex justify-between items-center relative">
+            
+            <!-- Sezione Sinistra (Freccia Indietro) -->
+            <div class="flex justify-start">
+                <a href="https://dev.madebyshu.net/" 
+                   class="theme-btn"
+                   title="Torna al sito principale">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </a>
+            </div>
+            
+            <!-- Sezione Centrale (Titoli perfettamente centrati) -->
+            <div class="absolute left-1/2 transform -translate-x-1/2 flex flex-col items-center text-center w-full max-w-[60%] pointer-events-none">
+                <h1 class="text-lg md:text-2xl font-bold text-main tracking-tight">AI Monitor Dashboard</h1>
+                <p class="text-xs md:text-sm text-muted mt-0.5">Monitoraggio consumi dei modelli AI</p>
+            </div>
+            
+            <!-- Sezione Destra (Cambio Tema) -->
+            <div class="flex justify-end">
+                <button id="theme-toggle" class="theme-btn" aria-label="Cambia Tema Giorno/Notte">
+                    <!-- Icona gestita da JS -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                </button>
+            </div>
+            
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 md:px-8 space-y-6">
+        
+        <!-- Sezione Filtri -->
+        <div class="glass-card p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- Gruppo 1: Output -->
+                <div>
+                    <h3 class="text-sm font-semibold text-main uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Metrica Output
+                    </h3>
+                    <div class="flex flex-wrap gap-2" id="filter-output">
+                        <button class="filter-btn active-output px-4 py-2 rounded-full text-sm font-medium" data-val="acqua">Acqua</button>
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="co2">CO2</button>
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="energia">Energia</button>
+                    </div>
+                </div>
+
+                <!-- Gruppo 2: Tempo -->
+                <div>
+                    <h3 class="text-sm font-semibold text-main uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-green-500"></i> Orizzonte Temporale
+                    </h3>
+                    <div class="flex flex-wrap gap-2" id="filter-tempo">
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="ora">Ora</button>
+                        <button class="filter-btn active-tempo px-4 py-2 rounded-full text-sm font-medium" data-val="giorno">Giorno</button>
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="settimana">Settimana</button>
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="mese">Mese</button>
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="anno">Anno</button>
+                    </div>
+                </div>
+
+                <!-- Gruppo 3: Tipo -->
+                <div>
+                    <h3 class="text-sm font-semibold text-main uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4 text-purple-500"></i> Tipo di Analisi
+                    </h3>
+                    <div class="flex flex-wrap gap-2" id="filter-tipo">
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="prompt">Prompt</button>
+                        <button class="filter-btn active-tipo px-4 py-2 rounded-full text-sm font-medium" data-val="modelli">Modelli</button>
+                        <button class="filter-btn px-4 py-2 rounded-full text-sm font-medium" data-val="categorie">Categorie</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Dashboard Statistiche Rapide -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-card p-6 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 transition-colors" id="stat-icon-1">
+                    <i data-lucide="droplet"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-muted font-medium">Consumo Totale</p>
+                    <h4 class="text-2xl font-bold text-main" id="stat-total">1,240 L</h4>
+                </div>
+            </div>
+            <div class="glass-card p-6 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 transition-colors">
+                    <i data-lucide="trending-down"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-muted font-medium">Variazione vs periodo prec.</p>
+                    <h4 class="text-2xl font-bold text-green-500">-12.5%</h4>
+                </div>
+            </div>
+            <div class="glass-card p-6 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 transition-colors">
+                    <i data-lucide="zap"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-muted font-medium">Media per Richiesta</p>
+                    <h4 class="text-2xl font-bold text-main" id="stat-avg">0.05 L</h4>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sezione Grafico -->
+        <div class="glass-card p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-lg font-bold text-main" id="chart-title">Consumo Acqua per Modelli (Giorno)</h2>
+                <button onclick="updateData()" class="text-sm text-blue-500 hover:text-blue-600 flex items-center gap-1 font-medium transition-colors">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Aggiorna
+                </button>
+            </div>
+            <div class="relative h-[400px] w-full">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Inizializza le icone
+        lucide.createIcons();
+
+        /* TEMA GIORNO/NOTTE INTELLIGENTE */
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const htmlElement = document.documentElement;
+        const savedTheme = localStorage.getItem('site-theme');
+        const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        
+        const sunIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+        const moonIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
+        if (savedTheme === 'dark' || (!savedTheme && prefersDarkScheme)) {
+            htmlElement.setAttribute('data-theme', 'dark');
+            themeToggleBtn.innerHTML = sunIcon;
+        } else {
+            htmlElement.setAttribute('data-theme', 'light');
+            themeToggleBtn.innerHTML = moonIcon;
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            if (currentTheme === 'light') {
+                htmlElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('site-theme', 'dark');
+                themeToggleBtn.innerHTML = sunIcon;
+            } else {
+                htmlElement.setAttribute('data-theme', 'light');
+                localStorage.setItem('site-theme', 'light');
+                themeToggleBtn.innerHTML = moonIcon;
+            }
+            if(chartInstance) updateData(); // Aggiorna il grafico col nuovo tema
+        });
+
+        // Stato dei filtri
+        const state = {
+            output: 'acqua',
+            tempo: 'giorno',
+            tipo: 'modelli'
+        };
+
+        // Riferimento al grafico
+        let chartInstance = null;
+
+        // Configurazione per i vari output (Colori e Unità)
+        const outputConfig = {
+            acqua: {
+                label: 'Consumo Acqua',
+                unit: 'Litri',
+                color: '#3b82f6', // Blue
+                bgColor: 'rgba(59, 130, 246, 0.2)',
+                icon: 'droplet'
+            },
+            co2: {
+                label: 'Emissioni CO2',
+                unit: 'kg',
+                color: '#64748b', // Slate/Gray
+                bgColor: 'rgba(100, 116, 139, 0.2)',
+                icon: 'cloud'
+            },
+            energia: {
+                label: 'Consumo Energia',
+                unit: 'kWh',
+                color: '#eab308', // Yellow
+                bgColor: 'rgba(234, 179, 8, 0.2)',
+                icon: 'zap'
+            }
+        };
+
+        // Generazione etichette in base al tempo
+        const getLabels = () => {
+            switch(state.tempo) {
+                case 'ora': return Array.from({length: 24}, (_, i) => `${i}:00`);
+                case 'giorno': return ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+                case 'settimana': return ['Sett 1', 'Sett 2', 'Sett 3', 'Sett 4'];
+                case 'mese': return ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+                case 'anno': return ['2020', '2021', '2022', '2023', '2024'];
+                default: return [];
+            }
+        };
+
+        // Gestione click sui filtri
+        function setupFilters(containerId, stateKey, activeClass) {
+            const container = document.getElementById(containerId);
+            const buttons = container.querySelectorAll('button');
+            
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Rimuovi classe attiva da tutti
+                    buttons.forEach(b => {
+                        b.classList.remove(activeClass);
+                    });
+                    
+                    // Aggiungi classe attiva al cliccato
+                    btn.classList.add(activeClass);
+                    
+                    // Aggiorna lo stato
+                    state[stateKey] = btn.getAttribute('data-val');
+                    
+                    // Aggiorna il grafico e l'interfaccia
+                    updateData();
+                });
+            });
+        }
+
+        // Setup iniziale dei listeners
+        setupFilters('filter-output', 'output', 'active-output');
+        setupFilters('filter-tempo', 'tempo', 'active-tempo');
+        setupFilters('filter-tipo', 'tipo', 'active-tipo');
+
+        // Funzione per aggiornare il grafico e i dati a schermo
+        function updateData() {
+            const config = outputConfig[state.output];
+            const labels = getLabels();
+            
+            // Genera dati casuali per la demo basati sul tipo di output
+            let multiplier = state.output === 'co2' ? 0.5 : (state.output === 'energia' ? 12 : 100);
+            
+            // Seleziona il tipo di grafico in base al filtro "Tipo"
+            let chartType = state.tipo === 'prompt' ? 'line' : 'bar';
+            
+            // Tema attuale per i colori dinamici
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            
+            // Serie di dati multipli se si seleziona "Modelli" o "Categorie"
+            const datasets = [];
+            if(state.tipo === 'modelli') {
+                // ChatGPT - Pallino Bianco
+                datasets.push({
+                    label: `ChatGPT (${config.unit})`,
+                    data: labels.map(() => Math.random() * multiplier * 1.5 + multiplier),
+                    borderColor: isDark ? '#ffffff' : '#475569',
+                    backgroundColor: chartType === 'bar' ? (isDark ? '#ffffff' : '#475569') : (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(71, 85, 105, 0.1)'),
+                    pointBackgroundColor: '#ffffff', // Pallino bianco come richiesto
+                    pointBorderColor: isDark ? '#ffffff' : '#475569',
+                    pointRadius: 5,
+                    borderWidth: 2,
+                    borderRadius: 4,
+                    fill: chartType === 'line'
+                });
+                // Gemini - Blu
+                datasets.push({
+                    label: `Gemini (${config.unit})`,
+                    data: labels.map(() => Math.random() * multiplier * 1.2 + multiplier * 0.8),
+                    borderColor: '#3b82f6', // Blu
+                    backgroundColor: chartType === 'bar' ? '#3b82f6' : 'rgba(59, 130, 246, 0.2)',
+                    pointBackgroundColor: '#3b82f6', // Pallino blu come richiesto
+                    pointRadius: 5,
+                    borderWidth: 2,
+                    borderRadius: 4,
+                    fill: chartType === 'line'
+                });
+                // Claude - Arancione
+                datasets.push({
+                    label: `Claude (${config.unit})`,
+                    data: labels.map(() => Math.random() * multiplier + multiplier/2),
+                    borderColor: '#f97316', // Arancione
+                    backgroundColor: chartType === 'bar' ? '#f97316' : 'rgba(249, 115, 22, 0.2)',
+                    pointBackgroundColor: '#f97316', // Pallino arancione come richiesto
+                    pointRadius: 5,
+                    borderWidth: 2,
+                    borderRadius: 4,
+                    fill: chartType === 'line'
+                });
+            } else {
+                datasets.push({
+                    label: `${config.label} (${config.unit})`,
+                    data: labels.map(() => Math.random() * multiplier * 2),
+                    borderColor: config.color,
+                    backgroundColor: chartType === 'bar' ? config.color : config.bgColor,
+                    pointBackgroundColor: config.color,
+                    pointRadius: 5,
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    fill: chartType === 'line',
+                    tension: 0.4
+                });
+            }
+
+            // Aggiorna Testi UI
+            const tipoCap = state.tipo.charAt(0).toUpperCase() + state.tipo.slice(1);
+            const tempoCap = state.tempo.charAt(0).toUpperCase() + state.tempo.slice(1);
+            document.getElementById('chart-title').innerText = `${config.label} per ${tipoCap} (${tempoCap})`;
+            
+            // Aggiorna le statistiche simulate
+            const total = datasets[0].data.reduce((a, b) => a + b, 0);
+            document.getElementById('stat-total').innerText = total.toFixed(1) + ' ' + (config.unit === 'Litri' ? 'L' : config.unit);
+            document.getElementById('stat-avg').innerText = (total / datasets[0].data.length * 0.1).toFixed(3) + ' ' + (config.unit === 'Litri' ? 'L' : config.unit);
+            
+            // Cambia l'icona della statistica dinamicamente
+            const iconContainer = document.getElementById('stat-icon-1');
+            iconContainer.innerHTML = `<i data-lucide="${config.icon}"></i>`;
+            
+            // Adatta colori di sfondo sfumati anche per il tema dark
+            iconContainer.className = `w-12 h-12 rounded-full flex items-center justify-center transition-colors ${
+                state.output === 'acqua' ? (isDark ? 'bg-blue-900/40 text-blue-400' : 'bg-blue-100 text-blue-600') :
+                state.output === 'co2' ? (isDark ? 'bg-slate-700/50 text-slate-300' : 'bg-slate-200 text-slate-700') :
+                (isDark ? 'bg-yellow-900/40 text-yellow-400' : 'bg-yellow-100 text-yellow-600')
+            }`;
+            lucide.createIcons();
+
+            // Sincronizza il grafico coi colori del tema attivo
+            const rootStyle = getComputedStyle(document.documentElement);
+            const gridColor = rootStyle.getPropertyValue('--border-color').trim() || 'rgba(226, 232, 240, 0.6)';
+            const textColor = rootStyle.getPropertyValue('--text-muted').trim() || '#64748b';
+            const tooltipBg = rootStyle.getPropertyValue('--card-bg').trim() || 'rgba(15, 23, 42, 0.9)';
+            const tooltipText = rootStyle.getPropertyValue('--text-color').trim() || '#fff';
+
+            // Render o Update Chart.js
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy(); // Distruggi il vecchio grafico per evitare sovrapposizioni e per cambiare tipologia
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: chartType,
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: textColor,
+                                font: {
+                                    family: "'Inter', sans-serif"
+                                },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: gridColor,
+                            borderWidth: 1,
+                            titleFont: { family: "'Inter', sans-serif", size: 13 },
+                            bodyFont: { family: "'Inter', sans-serif", size: 13 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y.toFixed(2);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: gridColor,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { family: "'Inter', sans-serif" },
+                                color: textColor
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { family: "'Inter', sans-serif" },
+                                color: textColor
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                }
+            });
+        }
+
+        // Prima renderizzazione al caricamento
+        window.addEventListener('load', () => {
+            updateData();
+        });
+
+    </script>
+</body>
+</html>
